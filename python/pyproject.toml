@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "epitopefindr"
+version = "0.1.0"
+description = "Minimal-overlap epitope identification from BLAST alignments (Python port of the R package by Brandon Sie et al.)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Brandon Sie", email = "brandonsie@gmail.com" },
+    { name = "Ben Larman" },
+    { name = "Daniel Monaco" },
+    { name = "Athena Chen" },
+]
+keywords = ["blast", "epitope", "peptide", "phip-seq", "alignment"]
+classifiers = [
+    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = []
+
+[project.optional-dependencies]
+pandas = ["pandas>=2"]
+
+[project.scripts]
+epitopefindr = "epitopefindr.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/rajavenkataraman/epitopefindr"
+Upstream = "https://github.com/brandonsie/epitopefindr"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/epitopefindr"]
