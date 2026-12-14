@@ -45,3 +45,11 @@ vs the 2019 golden CSVs: 882 vs 848 final alignments (intersection
 80 vs 76 groups (57 exact matches). Drift sources: R code changes
 since the goldens were generated (2019), BLAST+ version, and
 deviation 1 above. See `scripts/validate_avarda.py`.
+
+## Unreleased
+
+- Motif enrichment scoring (`epitopefindr.motif`): regex/PWM motifs,
+  abundance-weighted log2 score vs no-protease mock share, unweighted
+  enrichment, per-replicate scores, mock-abundance-bin permutation
+  p-values, BH q-values, selection-bias (`descriptive_only`) labelling.
+  CLI: `epitopefindr motif-score counts.csv --motif WEHD`.

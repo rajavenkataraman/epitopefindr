@@ -8,6 +8,8 @@ sequence-logo figures are Phase 2.
 """
 
 from .core import EpfindResult, epFind2, epfind
+from .motif import MotifPattern, MotifScore, PWM, score_motifs, score_motifs_csv
 
 __version__ = "0.1.0"
-__all__ = ["epfind", "epFind2", "EpfindResult", "__version__"]
+__all__ = ["epfind", "epFind2", "EpfindResult", "MotifPattern", "MotifScore",
+           "PWM", "score_motifs", "score_motifs_csv", "__version__"]

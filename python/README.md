@@ -93,3 +93,24 @@ reports overlap metrics (alignment Jaccard, exact-match groups) rather
 than expecting exact parity. With BLAST+ 2.12.0 on 2026-12-11:
 882 vs 848 final alignments (Jaccard 0.61), 312 vs 295 epitope
 fragments (215 shared), 80 vs 76 groups (57 exact matches).
+
+
+## Motif scoring
+
+Score how enriched a motif is in protease data relative to its
+abundance in no-protease mock controls:
+
+```python
+from epitopefindr import MotifPattern, PWM, score_motifs
+results = score_motifs(sequences, mock_counts, protease_counts,
+                       [MotifPattern("WEHD"), MotifPattern("DC.D.SDE")])
+```
+
+Score = log2(protease count share / mock count share) for matching
+peptides, with abundance-bin permutation p-values and BH q-values.
+CLI: `epitopefindr motif-score counts.csv --motif WEHD --motif DC.D.SDE`
+(CSV columns: `sequence`, `mock`, `protease`; see `--mock-cols` /
+`--protease-cols` for replicates). Motifs derived from the same hits
+being scored are inflated — pass `derived_from_same_data=True` /
+`--derived-from-same-data` to label them descriptive, or score on
+held-out replicates.

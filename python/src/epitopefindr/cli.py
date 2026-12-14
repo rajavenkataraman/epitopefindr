@@ -7,6 +7,7 @@ import sys
 
 from . import __version__
 from .core import epfind
+from .motif import MotifPattern, score_motifs_csv
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -40,6 +41,20 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--delete-intermediates", action="store_true",
                      help="delete intermediate_files/ after the run")
     run.add_argument("-v", "--verbose", action="store_true")
+
+    ms = sub.add_parser("motif-score",
+                        help="score motifs vs no-protease mock abundance")
+    ms.add_argument("counts_csv",
+                    help="CSV with sequence, mock and protease count columns")
+    ms.add_argument("--motif", action="append", required=True,
+                    help="regex motif, repeatable (e.g. --motif WEHD)")
+    ms.add_argument("--mock-cols", default="mock",
+                    help="comma-separated mock column names")
+    ms.add_argument("--protease-cols", default="protease",
+                    help="comma-separated protease column names")
+    ms.add_argument("--permutations", type=int, default=200)
+    ms.add_argument("--derived-from-same-data", action="store_true",
+                    help="label scores descriptive (selection bias)")
     return parser
 
 
@@ -67,6 +82,20 @@ def main(argv: list[str] | None = None) -> int:
             f"{len(result.final_alignments)} final alignments "
             f"-> {args.output_dir}"
         )
+        return 0
+    if args.command == "motif-score":
+        motifs = [MotifPattern(m) for m in args.motif]
+        results = score_motifs_csv(
+            args.counts_csv, motifs,
+            mock_cols=tuple(args.mock_cols.split(",")),
+            protease_cols=tuple(args.protease_cols.split(",")),
+            n_permutations=args.permutations,
+            derived_from_same_data=args.derived_from_same_data)
+        print("motif,score,unweighted_log2,prevalence,n_matching,p_value,q_value,descriptive_only")
+        for r in results:
+            print(f"{r.name},{r.score:.3f},{r.unweighted_log2:.3f},"
+                  f"{r.prevalence:.4f},{r.n_matching},{r.p_value:.4f},"
+                  f"{r.q_value:.4f},{r.descriptive_only}")
         return 0
     return 2
 
