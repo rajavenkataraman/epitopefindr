@@ -11,7 +11,7 @@ Sie, Ben Larman, Daniel Monaco and Athena Chen**, developed in the
 `python-rewrite` branch of this fork. The R package in the repository
 root is unchanged. License: **GPL-3**, same as upstream (see `LICENSE`).
 
-## Status: Phase 1 (core pipeline)
+## Status: Phase 2 (core pipeline + MSA consensus/logos)
 
 Implemented:
 
@@ -24,11 +24,18 @@ Implemented:
 - `finalAlignments.csv`, `epitopeKey.csv`, `epitopeSummary.csv` output,
   plus `intermediate_files/` mirroring the R package
 - Python API returning the tables in memory, and a CLI
-
-Not yet ported (Phase 2): MSA consensus sequences and sequence-logo
-figures (`groupMSA`). Until then `msa_consensus` in `epitopeKey.csv` is
-`NA`, and `min_groupsize`/`min_consensus_pos` are accepted but only
-affect figure printing in R, so they do not change the tables.
+- MSA consensus sequences + sequence-logo figures (`groupMSA`, Phase 2):
+  dependency-free progressive alignment (k-mer guide tree +
+  profile-profile Needleman-Wunsch), `upperlower`/`majority` consensus,
+  matplotlib PNG logos instead of the R LaTeX/pdflatex/pdftk chain.
+  `msa_consensus` in `epitopeKey.csv` is filled by default
+  (`epfind(msa=False)` / `--no-msa` restores `NA`);
+  `min_groupsize`/`min_consensus_pos` gate logo printing as in R.
+  NA-group peptides are skipped and counted (R `groupMSA` broke on
+  them; upstream TODO). Alignment is adequate for short similar
+  epitope fragments, not a ClustalW/MAFFT replacement for long
+  divergent sequences, and consensus strings are not claimed
+  byte-identical to `msa::msaConsensusSequence`.
 
 Intentional deviations from R behavior (bug fixes) are listed in
 `CHANGELOG.md`.
@@ -114,3 +121,22 @@ CLI: `epitopefindr motif-score counts.csv --motif WEHD --motif DC.D.SDE`
 being scored are inflated — pass `derived_from_same_data=True` /
 `--derived-from-same-data` to label them descriptive, or score on
 held-out replicates.
+
+## MSA consensus and logos
+
+```python
+from epitopefindr import group_msa, align_sequences, consensus_sequence
+
+result = group_msa(groups, output_dir="msa/")  # groups: ID/Seq/Group rows
+result.consensus_by_group()                    # {group: consensus}
+result.n_ungrouped                             # NA-group rows skipped
+```
+
+Writes `consensusSequences.txt` plus `msa-<group>.png` logos for groups
+passing `min_groupsize`/`min_consensus_pos`. CLI:
+`epitopefindr group-msa groups.csv -o msa/`. Logo helpers
+(`position_frequencies`, `plot_logo`, `plot_enrichment_logo`) also work
+on fixed-width windows (e.g. Asp-anchored P4-P4' cleavage windows);
+the enrichment logo plots log2(freq/background) per position so
+residues that are merely common in the library do not dominate.
+Logos need the optional `matplotlib` extra: `pip install ./python[logos]`.

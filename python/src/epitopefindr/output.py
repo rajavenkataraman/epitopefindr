@@ -1,10 +1,10 @@
 """Output tables, ported from R/outputTable.R.
 
-Phase 1 note: MSA consensus sequences come from groupMSA() in the R
-package, which is Phase 2 of the Python rewrite. Until then
-``msa_consensus`` is written as ``NA``. The R outputTable() drops
-epitope-key rows with NA consensus via na.omit(); this port keeps them
-so group_number/group_size remain available (see CHANGELOG.md).
+MSA consensus sequences come from epitopefindr.msa.group_msa (Phase 2);
+``msa_consensus`` is ``NA`` only when epfind(msa=False). The R
+outputTable() drops epitope-key rows with NA consensus via na.omit();
+this port keeps them so group_number/group_size remain available
+(see CHANGELOG.md).
 """
 
 from __future__ import annotations

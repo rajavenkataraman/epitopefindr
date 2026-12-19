@@ -46,6 +46,30 @@ vs the 2019 golden CSVs: 882 vs 848 final alignments (intersection
 since the goldens were generated (2019), BLAST+ version, and
 deviation 1 above. See `scripts/validate_avarda.py`.
 
+## 0.2.0 (Phase 2, 2026-12-19)
+
+- MSA consensus + sequence logos (`epitopefindr.msa`), replacing R
+  `groupMSA()` (Biostrings + msa/ClustalW + msaPrettyPrint LaTeX +
+  pdflatex + pdftk/pdfuniter) with a dependency-free progressive
+  aligner (k-mer Jaccard guide tree, profile-profile Needleman-Wunsch,
+  affine gaps) and matplotlib PNG logos (`logos` extra).
+  `consensus_sequence` implements `upperlower` (default thresh
+  100/49, as R) and `majority` semantics, documented in the module;
+  not claimed byte-identical to `msa::msaConsensusSequence`.
+- `epfind()` now fills `msa_consensus` in the epitope key by default
+  and writes `intermediate_files/msa/consensusSequences.txt` + logos;
+  `msa=False` / CLI `--no-msa` restores Phase 1 `NA`.
+  `min_groupsize`/`min_consensus_pos` now gate logo printing.
+- CLI: `epitopefindr group-msa groups.csv -o msa/`.
+- Deviations/bug fixes vs R: NA-group peptides are skipped and
+  counted instead of breaking `groupMSA` (upstream TODO); groups
+  >130 sequences are aligned in full instead of silently trimmed to
+  130 for pretty-printing; PNG logos instead of merged PDF.
+- `position_frequencies` / `information_content` / `plot_logo` /
+  `plot_enrichment_logo` helpers for fixed-width window logos
+  (e.g. Asp-anchored cleavage windows vs library background).
+- 11 new tests (48 total, 1 skipped without BLAST+).
+
 ## Unreleased
 
 - Motif enrichment scoring (`epitopefindr.motif`): regex/PWM motifs,

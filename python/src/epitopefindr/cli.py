@@ -8,6 +8,7 @@ import sys
 from . import __version__
 from .core import epfind
 from .motif import MotifPattern, score_motifs_csv
+from .msa import group_msa
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -34,7 +35,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--g-method", choices=["any", "all", "any-old"],
                      default="any", help="grouping mode (default any)")
     run.add_argument("--min-groupsize", type=int, default=2,
-                     help="minimum group size for MSA figures (Phase 2)")
+                     help="minimum group size for MSA logo figures")
+    run.add_argument("--min-consensus-pos", type=int, default=1,
+                     help="minimum uppercase consensus positions for a logo")
+    run.add_argument("--no-msa", action="store_true",
+                     help="skip MSA consensus/logos (msa_consensus = NA)")
     run.add_argument("--blast-output",
                      help="recorded blastp outfmt-6 output to use "
                           "instead of running BLAST+")
@@ -53,6 +58,15 @@ def build_parser() -> argparse.ArgumentParser:
     ms.add_argument("--protease-cols", default="protease",
                     help="comma-separated protease column names")
     ms.add_argument("--permutations", type=int, default=200)
+    gm = sub.add_parser("group-msa",
+                        help="MSA consensus + logos for a groups CSV "
+                             "(ID,Seq,Group columns, as in groups.csv)")
+    gm.add_argument("groups_csv")
+    gm.add_argument("-o", "--output-dir", required=True)
+    gm.add_argument("--min-groupsize", type=int, default=2)
+    gm.add_argument("--min-consensus-pos", type=int, default=1)
+    gm.add_argument("--consensus-type", choices=["upperlower", "majority"],
+                    default="upperlower")
     ms.add_argument("--derived-from-same-data", action="store_true",
                     help="label scores descriptive (selection bias)")
     return parser
@@ -71,6 +85,8 @@ def main(argv: list[str] | None = None) -> int:
                 min_groupsize=args.min_groupsize,
                 blast_output=args.blast_output,
                 delete_intermediates=args.delete_intermediates,
+                msa=not args.no_msa,
+                min_consensus_pos=args.min_consensus_pos,
                 verbose=args.verbose,
             )
         except (ValueError, RuntimeError) as exc:
@@ -82,6 +98,23 @@ def main(argv: list[str] | None = None) -> int:
             f"{len(result.final_alignments)} final alignments "
             f"-> {args.output_dir}"
         )
+        return 0
+    if args.command == "group-msa":
+        import csv
+        with open(args.groups_csv, newline="") as fh:
+            rows = [{"ID": r["ID"], "Seq": r["Seq"],
+                     "Group": None if r["Group"] in ("", "NA") else int(r["Group"])}
+                    for r in csv.DictReader(fh)]
+        result = group_msa(rows, output_dir=args.output_dir,
+                           min_groupsize=args.min_groupsize,
+                           min_consensus_pos=args.min_consensus_pos,
+                           consensus_type=args.consensus_type)
+        for g in result.groups:
+            print(f"group {g.group}\tn={g.size}\t{g.consensus}"
+                  f"\tlogo={g.logo_path or '-'}")
+        if result.n_ungrouped:
+            print(f"skipped {result.n_ungrouped} ungrouped (NA) rows",
+                  file=sys.stderr)
         return 0
     if args.command == "motif-score":
         motifs = [MotifPattern(m) for m in args.motif]

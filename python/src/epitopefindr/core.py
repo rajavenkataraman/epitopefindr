@@ -1,5 +1,5 @@
-"""Pipeline entry point, ported from R/epfind.R (steps 1-4 and 6;
-step 5, MSA logo figures, is Phase 2)."""
+"""Pipeline entry point, ported from R/epfind.R (steps 1-4 and 6,
+plus step 5 MSA consensus/logo figures via epitopefindr.msa)."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from .blast import (
 from .epitopes import cycle_blast, trim_epitopes
 from .fasta import Peptide, read_fasta, rename_fasta, tidy_fasta, write_fasta
 from .groups import GroupRow, index_groups
+from .msa import GroupMSAResult, group_msa
 from .output import alignment_rows, output_tables, write_output_tables
 
 
@@ -35,6 +36,7 @@ class EpfindResult:
     epitopes: list[Peptide]
     index_order: list[str] = field(default_factory=list)
     blast_version: str | None = None
+    msa: GroupMSAResult | None = None
 
 
 def _coerce_peptides(data) -> list[Peptide]:
@@ -58,6 +60,9 @@ def epfind(
     name_epitopekey: str = "epitopeKey.csv",
     name_epitopesum: str = "epitopeSummary.csv",
     delete_intermediates: bool = False,
+    msa: bool = True,
+    consensus_type: str = "upperlower",
+    consensus_thresh: tuple[float, float] = (100, 49),
     blast_output: str | Path | None = None,
     verbose: bool = False,
 ) -> EpfindResult:
@@ -66,8 +71,11 @@ def epfind(
     Parameters mirror R epfind(): ``e_thresh`` maximum BLAST E-value
     (strict), ``g_method`` grouping mode ("any"/"all"), ``aln_size``
     minimum alignment length. ``min_groupsize``/``min_consensus_pos``
-    gate MSA figure printing in R and are accepted for compatibility;
-    they do not affect the Phase 1 tables.
+    gate MSA logo printing (R groupMSA step). With ``msa=True``
+    (default) each group's consensus fills ``msa_consensus`` in the
+    epitope key and, when ``output_dir`` is given, consensus sequences
+    and PNG logos are written to ``intermediate_files/msa/``;
+    ``msa=False`` restores the Phase 1 ``NA`` consensus.
 
     ``data`` is a FASTA path, a dict {id: seq}, or a list of (id, seq).
     ``output_dir`` may be None to run in memory only. ``blast_output``
@@ -134,7 +142,23 @@ def epfind(
     log("Step 4 of 4: Grouping aligning sequences.")
     groups = index_groups(blast6, fasta6, mode=g_method, aln_size=aln_size)
 
-    epitope_key, epitope_summary = output_tables(blast6, peptides, groups)
+    # Step 5: MSA consensus + logos per group (R groupMSA).
+    msa_result = None
+    consensus = None
+    if msa:
+        msa_result = group_msa(
+            groups,
+            output_dir=(temp_dir / "msa") if temp_dir else None,
+            min_groupsize=min_groupsize,
+            min_consensus_pos=min_consensus_pos,
+            consensus_type=consensus_type,
+            consensus_thresh=consensus_thresh,
+        )
+        by_group = msa_result.consensus_by_group()
+        consensus = [by_group.get(g) for g in range(1, max(by_group, default=0) + 1)]
+
+    epitope_key, epitope_summary = output_tables(blast6, peptides, groups,
+                                                 consensus=consensus)
 
     if out:
         if temp_dir:
@@ -154,6 +178,7 @@ def epfind(
         epitopes=fasta6,
         index_order=index_order,
         blast_version=version,
+        msa=msa_result,
     )
 
 
